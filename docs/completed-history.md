@@ -1,9 +1,20 @@
 # KISAutoTrade — 완료·경과 이력
 
-> 현재 남은 작업과 완료 조건의 정본은 [todo.md](todo.md)다. 이 문서는 완료된 범위·과거 관측·기각 이유를 요약한다. 아래 수치는 당시 검증이며 문서 압축 중 재실행한 결과가 아니다.
+> 코드 작업은 [할 일](todo.md), 결정·실자료 검증은 [대기 문서](pending.md)에서 관리한다. 이 문서는 완료된 범위·과거 관측·기각 이유를 요약한다. 아래 수치는 당시 검증이며 문서 압축 중 재실행한 결과가 아니다.
 > 원문은 [고정 커밋 4021e38의 이력](https://github.com/CountJung/KISAutoTrade/blob/4021e38bc5caaf4751eacaf96c20dc54dcf0f708/docs/completed-history.md)에 보존한다. 각 절의 불변 링크에서 원래 TODO 인용·중간 실패·수치·근거를 복원할 수 있다. 2026-10-29 이전 이관 원본은 `6eeb0ea718138438296b832bcbbe3e218fc49564`의 TODO다.
 
-당시 짧은 `P2-13` 표기는 `SOXQ-P2-13`을 뜻한다. 현재 `DEP-P3-01`의 MSRV/DB 결정과 나머지 열린 조건은 [TODO](todo.md)에서 관리한다.
+당시 짧은 `P2-13` 표기는 `SOXQ-P2-13`을 뜻한다. MSRV/DB 결정은 [DEP-P3-01](pending.md#dep-p3-01)에서 관리한다.
+
+<a id="p2-sector-01-paper-execution"></a>
+## P2-SECTOR-01 — 2026-11-25 관측가격으로 세 모의 계좌 정산
+
+11월 6~24일 실험의 장전 계획·계좌·시세를 기존 preflight로 검사한 뒤, 공통 관측가격과 replay의 매도·매수 계산을 사용해 세 계좌를 메모리에서 한 번 정산한다. 계좌별 정수 수량, 편도 10bp 비용, 현금, 잔여 보유·원가, 실현손익 변화와 회전율을 반환한다. 필수가격이 빠지거나 회전율 계산 범위를 벗어나면 전체 계산이 실패한다. [구현](../src-tauri/src/trading/sector_portfolio/execution_contract.rs) · [회귀 검사](../src-tauri/src/trading/sector_portfolio/execution_contract/tests.rs).
+
+macOS에서 최종 Rust 라이브러리 테스트 1,075개가 통과했다(실패 0). 이 수에는 합성 섹터 회귀 49개와 그중 새 검사 3개가 포함된다. DB 접속 환경값을 제외하여 실제 DB 계약 실행은 검증하지 않았다. Rust 전체 대상 컴파일, 변경 Rust 파일 포맷, TypeScript 타입 검사, HTML 렌더러 4개, TODO·프로젝트 지도·Graphify 동기화 검사를 통과했다. 8개 안내 문서의 상대 링크·앵커 268개도 확인했다. Graphify는 기존 설정·fixture 6개의 노드 미생성과 그래프 크기에 따른 HTML 생략을 알렸다.
+
+장전 계획의 영속 저장·중복 실행 방지·재시작 복구·화면 연결은 [실행 목록](todo.md)에 남겼다. 당시 원장과의 대사에는 [검증된 관측자료와 시작 잔고](pending.md#p2-sector-01-data)가 필요하다.
+
+목록 정리 시 기존 12개 상위 ID 중 독립적인 코드 작업이 있는 2개를 할 일에 남기고, 나머지 10개의 선행 결정·검증 조건과 진행 중 항목의 대기 부분을 대기 문서로 모았다. 이미 완료한 기간 선택·결과 화면·분할 방어·기존 매도 기준은 아래의 같은 ID 이력을 따른다. [이관 직전 목록과 원래 설계](https://github.com/CountJung/KISAutoTrade/blob/9b9931e390ffb556dad397ebcc82d5d5eb84eb0f/docs/todo.md).
 
 <a id="p2-ux-07"></a>
 ## P2-UX-07 — 위험 행동 확인·설정 가시성 보강·원격 CI 통과 (2026-11-07)
@@ -39,7 +50,7 @@
 <a id="p1-data-01"></a>
 ## P1-DATA-01 — LTH bounded 수집·요청 수명·성공 요약 부분 수용 (2026-11-08 KST, 코드/offline 범위)
 
-기준 HEAD `67f8d9ca2618aabbe17533ba4d8faaf80f78f276` 위의 A2/A3/A4/A5.1/A5.2/A5.3 변경을 부모가 검증한 기록이다. **전체 P1-DATA-01은 미완료**이며 실제 provider/자료/native 조건은 [TODO](todo.md)의 열린 ID에 유지한다. 구현 SHA의 커밋/푸시·원격 CI는 아래 근거대로 완료했다. 이 마감 문서 갱신은 새 제품 실행이 아니며 문서-only 후속 SHA의 CI와 구현 SHA의 결과를 구분한다.
+기준 HEAD `67f8d9ca2618aabbe17533ba4d8faaf80f78f276` 위의 A2/A3/A4/A5.1/A5.2/A5.3 변경을 부모가 검증한 기록이다. **전체 P1-DATA-01은 미완료**이며 실제 provider/자료/native 조건은 [대기 항목](pending.md#p1-data-01)에 기록했다. 구현 SHA의 커밋/푸시·원격 CI는 아래 근거대로 완료했다. 이 마감 문서 갱신은 새 제품 실행이 아니며 문서-only 후속 SHA의 CI와 구현 SHA의 결과를 구분한다.
 
 - **수집·실행 연결:** A2 bounded 페이지/cursor·누락/중복·단일 cutoff/absolute deadline, A3 요청 소유 실행, A4 공통 IPC/REST 작업 수명·취소와 UI 세대 무효화를 연결했다. US1m은 `lth_fetch`→`lth_collection`→`lth_regular`, KR/일봉은 기존 조회 호환 경로다. EMA20/60은 실제 분봉 stream을 사용하므로 일봉200개를 필수 warmup으로 삼는 초기 가설은 철회했다. 수집된 typed 봉·중복 제거·admission 제외·평가 채택 수를 구분한다.
 - **출처와 성공 wire:** A5.1은 완전히 수신한 identity HTTP body의 UTF-8/JSON 변환 전 SHA/길이·수신 시각을 같은 성공 retry 결과에 결합한다. A5.2의 버전 있는 native typed hash는 raw body 및 기존 engine hash와 별개다. A5.3은 기존 단일 Summary를 성공 `collectionSummary`로만 운반하고 UI는 구조 검증·표시만 수행한다. 실패는 기존 일반 오류이며 내부 partial Summary의 상세 횟수/사유를 wire/UI로 공개하지 않는다. 정확 계약은 [IPC](ipc-commands.md)·[사용법](user-guide.md)이 소유한다.
@@ -67,7 +78,7 @@
 
 구현 `6f38a79559717ad81f4c62dcc538c1a7c336afda`를 현재 브랜치에 정상 커밋·푸시했고 검증한28경로의 staged/committed blob과 원격 SHA·clean 상태를 대조했다. 정확 구현 SHA의 Release Gate `42388449522`와 Dependency Security `42388449513`은 모두 성공이다. E2E `128450732239`, frontend `128450732414`, Toss 규격 `128450732578`, Rust `128450732601` 및 npm/cargo 감사 job의 성공도 확인했다. 원격 E2E 실행 step은 성공했지만 failure-only 보고 업로드는 skipped·artifact0이므로 원격 정확 case 수는 미확정이며 로컬645와 혼동하지 않는다. P1-SESSION-01은 이 코드/mock·구현 SHA CI 범위로 완료 이관했고, 실제3개월 원본/기간·전략 검증은 SOXQ-P1-05·SOXQ-P2-12에 유지한다.
 
-계획 달력2023–2028+알려진 Carter 예외는 모든 특별휴장 완전성이나 실제 원본/offset·발행 지연·정규장 전용 일봉 OHLC·기간 coverage를 인증하지 않는다. 검증 flag는 false, lookAheadSafe=false·sampleOnly/notEvaluable를 유지한다. 실제 native/live·계좌·운영 DB는 미검증이며 P1 원장 모드/legacy/server ABA 및 DATA/SECTOR 후속은 별도 미완료다. 실자료·후속 조건은 [TODO의 SOXQ-P1-05·SOXQ-P2-12·P1-DATA-01 등 기존 ID](todo.md)에서 유지한다.
+계획 달력2023–2028+알려진 Carter 예외는 모든 특별휴장 완전성이나 실제 원본/offset·발행 지연·정규장 전용 일봉 OHLC·기간 coverage를 인증하지 않는다. 검증 flag는 false, lookAheadSafe=false·sampleOnly/notEvaluable를 유지한다. 실제 native/live·계좌·운영 DB는 미검증이며 P1 원장 모드/legacy/server ABA 및 DATA/SECTOR 후속은 별도 미완료다. 실자료·후속 조건은 [대기 문서의 SOXQ-P1-05·SOXQ-P2-12·P1-DATA-01](pending.md)에서 유지한다.
 
 <a id="p1-scope-01"></a>
 ## P1-SCOPE-01 — 단일 활성 계좌 격리 보강 (2026-11-07)

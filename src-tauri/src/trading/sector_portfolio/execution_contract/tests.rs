@@ -339,3 +339,101 @@ fn malformed_or_credentialed_source_urls_are_never_retained() {
         );
     }
 }
+
+#[test]
+fn paper_execution_sells_before_buying_with_net_cash_and_locked_targets() {
+    let mut input = fixture();
+    let account = &mut input.accounts[0];
+    account.cash_usd = 0.0;
+    account.holdings.push(SectorHolding {
+        symbol: "XLE".into(),
+        quantity: 100,
+        average_cost_usd: 12.0,
+        remaining_buy_cost_usd: 1.2,
+    });
+    account.reference_closes_usd.insert("XLE".into(), 100.0);
+    account
+        .plan
+        .targets
+        .iter_mut()
+        .find(|t| t.symbol == "XLE")
+        .unwrap()
+        .reference_weight = 1.0;
+    reseal(account);
+    let xle = DisplayObservation {
+        symbol: "XLE".into(),
+        price_usd: 10.0,
+        ..input.observations[0].clone()
+    };
+    assert!(simulate_paper_execution(&input)
+        .unwrap_err()
+        .contains("MISSING_PRICES"));
+    input.observations.push(xle);
+    let outcome = simulate_paper_execution(&input).unwrap();
+    let base = &outcome.results[0];
+    assert_eq!(base.trades.len(), 2);
+    assert_eq!(base.trades[0].symbol, "XLE");
+    assert_eq!(base.trades[0].quantity, 100);
+    assert_eq!(base.trades[0].cash_after_usd, 999.0);
+    let purchase = &base.trades[1];
+    assert_eq!(
+        (purchase.symbol.as_str(), purchase.status.as_str()),
+        ("XLK", "cashLimited")
+    );
+    assert_eq!((purchase.requested_quantity, purchase.quantity), (30, 9));
+    assert!(near(base.cash_after_usd, 98.1));
+    assert!(near(base.realized_change_usd, -202.2));
+    assert!(near(base.execution_cost_usd, 1.9));
+    assert!(near(base.turnover_ratio, 0.19));
+    assert_eq!(base.holdings.len(), 1);
+    assert!(near(base.holdings[0].remaining_buy_cost_usd, 0.9));
+    assert_eq!(outcome.results[1].trades[0].quantity, 30);
+    assert_eq!(outcome.results[2].trades[0].quantity, 47);
+    assert_eq!(input.accounts[0].holdings[0].quantity, 100);
+}
+
+#[test]
+fn paper_execution_skips_books_without_a_rebalance() {
+    let mut input = fixture();
+    input.observations.clear();
+    for a in &mut input.accounts {
+        a.plan.rebalance = false;
+        reseal(a);
+    }
+    for book in simulate_paper_execution(&input).unwrap().results {
+        assert_eq!(book.cash_after_usd, 10_000.0);
+        assert!(book.trades.is_empty() && book.holdings.is_empty());
+        assert_eq!(book.execution_cost_usd, 0.0);
+        assert_eq!(book.turnover_ratio, 0.0);
+    }
+}
+
+#[test]
+fn paper_execution_rejects_nonfinite_turnover_for_the_whole_batch() {
+    let mut input = fixture();
+    let account = &mut input.accounts[0];
+    let prior_price = f64::from_bits(1);
+    account.cash_usd = 0.0;
+    account.plan.reference_equity_usd = prior_price;
+    account.holdings.push(SectorHolding {
+        symbol: "XLK".into(),
+        quantity: 1,
+        average_cost_usd: 1.0,
+        remaining_buy_cost_usd: 0.0,
+    });
+    account
+        .reference_closes_usd
+        .insert("XLK".into(), prior_price);
+    let target = account
+        .plan
+        .targets
+        .iter_mut()
+        .find(|t| t.symbol == "XLK")
+        .unwrap();
+    target.reference_weight = 1.0;
+    target.budget_usd = 0.0;
+    reseal(account);
+    assert!(simulate_paper_execution(&input)
+        .unwrap_err()
+        .contains("SECTOR_EXECUTION_TURNOVER"));
+}

@@ -129,7 +129,7 @@ LTH 잠금 source 검사는 제거/native disabled를 한 DOM 관측으로 판�
 
 ## 6. 구조·생성물 검사
 
-할일 상태는 `docs/todo.md`가 원본이며 `npm run todo:render`로 `docs/todo.html`을 생성한다. `npm run check:todo`는 최신 여부, `node --test scripts/render-todo.test.mjs`는 열린 항목 보존·필터·검색·모바일·JavaScript 없는 읽기와 마크업 escaping을 실제 Chromium에서 검증한다. 후자는 CI e2e job에서 Chromium 설치 후 실행한다.
+바로 착수할 작업을 [할 일](todo.md)에 기록하고 `npm run todo:render`로 HTML을 갱신한다. `npm run check:todo`는 생성물과 원본의 동기화를 검사한다. `node --test scripts/render-todo.test.mjs`는 빈 목록, 대기 상태와 중복 ID 거부, 마크업 이스케이프, 대기·완료 문서 링크를 확인하고 Chromium에서 모바일 검색과 JavaScript 없는 읽기를 검증한다. CI e2e 작업은 Chromium 설치 후 이 검사를 실행한다.
 
 ```bash
 npm run check:project-map
@@ -376,6 +376,8 @@ Vite의 절대 내부 index.js를 직접 묶으면 선택 의존성 경고를 �
 
 
 ## 섹터 ETF 순수 연구
+
+`cargo test --locked -p kis-auto-trade --lib sector_portfolio::execution_contract`로 장전 계획과 공통 관측 시세의 사전 검사 및 모의 매도·매수·무거래 정산을 확인한다.
 
 `cargo test --workspace --lib sector_portfolio --locked`는 순위/방어/정산과
 production IPC/REST 동일계산·인증 경계·필수누락/대형입력·부작용0을 검사한다.

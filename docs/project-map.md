@@ -1234,7 +1234,7 @@ KISAutoTrade/
 ### 문서 위치와 책임
 
 루트에는 `README.md`, `AGENTS.md`, `CLAUDE.md`를 문서 진입점으로 유지한다. 라이선스 정본은 [`docs/LICENSE`](LICENSE)에 두고 README 배지/본문에서 연결한다.
-일반 운영·설계·할일 문서는 `docs/`, 현재 작업은 TODO, 완료·회차 경과는 기존 완료 이력의 같은 ID에 합친다.
+일반 운영·설계·할일 문서는 `docs/`, 바로 착수할 작업은 TODO, 결정·자료·환경이 필요한 작업은 대기 문서, 검증을 마친 작업은 완료 이력에서 같은 ID로 추적한다.
 도구가 요구하는 `.github/`, `.codex/`, `.claude/`, `.serena/` 설정·스킬과
 빌드 설정·앱 진입 파일·Graphify 생성 산출물은 각 기존 위치를 유지한다.
 
@@ -1248,9 +1248,10 @@ KISAutoTrade/
 | `docs/project-map.md` | 이 문서: 자동 생성 전체 인벤토리와 상세 모듈 책임·데이터 흐름 |
 | `docs/ARCHITECTURE.md` | 현재 구현된 런타임·주문·리스크·저장 경계 |
 | `docs/HARNESS_MAP.md` | 변경 유형별 검증 명령과 완료 게이트 |
-| `docs/todo.md` | 남은 작업의 정본: 대분류 현황표, 실행·선행 결정·사용자 판단·실자료 검증, ID·완료 기준·의존성 |
+| `docs/todo.md` | 코드와 로컬 검증으로 진행할 작업의 ID·다음 단계·완료 기준 |
+| `docs/pending.md` | 필요한 결정·자료·환경 및 할 일에 복귀할 조건 |
 | `docs/completed-history.md` | TODO에서 이관한 완료·부분 완료·과거 연구·기각 기록. 원래 ID/날짜·검증 근거·한계 및 현재 TODO 연결을 보존 |
-| `docs/todo.html` | 원본의 열린 항목을 상태별 색상·검색·필터로 읽는 자동 생성 문서 |
+| `docs/todo.html` | 바로 진행할 항목을 검색하고 대기·완료 문서로 이동하는 자동 생성 문서 |
 | `docs/agent-tooling.md` | 정본 소유권·신규 문서 허용 기준·간략 이력 기록 규칙 |
 
 `docs/PROJECT_MAP.md`의 밑줄과 `docs/project-map.md`의 하이픈을 구분한다.
@@ -1519,6 +1520,7 @@ KISAutoTrade/
 | `trading/sector_portfolio/price_research/{types,validation,tests}.rs` | 별도 typed mode input/report, 중복 ticker·12종목·USD 일봉 OHLCV·이전22봉/평가·정확한 날짜·알려진 기업행위 전체거부·가격한계 동의 검사. 합성 회귀로 strict거부 보존·완전 입력hash·미래 prefix·정수주/현금/비용 대사를 검증 |
 | `examples/broker_chart_price_replay.rs` | AppState·provider 초기화 없는2MiB 이하 파일/stdin 가격근사 CLI. 같은 순수 엔진의 wrapper report를 stdout, 원본 bytes SHA-256을 stderr로 분리 |
 | `examples/broker_chart_collect.rs` | 명시 인자를 요구하는 기존 KIS profile 기반 인증 시세 probe. profile파일 digest/수정시각을 매 요청 전후 대조하고 새 출력 디렉터리에 시장자료만 보관. 계좌/잔고/주문/설정 저장·앱 기동을 하지 않지만 자격증명을 사용하는 도구이며 순수 offline CLI와 구분. 별도 Toss 인증은 거부 |
+| `trading/sector_portfolio/execution_contract.rs` | 고정된 장전 계획과 세 계좌의 공통 정규장 관측 시세를 검증한다. `simulate_paper_execution`은 replay의 정산 함수를 사용해 한 번의 모의 실행 결과를 메모리에 반환한다. |
 | `trading/sector_portfolio/replay.rs` | 모드별 공개 validator 뒤의 private 공통 core로 독립5개 USD 장부를 계산. 이전 완료 자료로 계획 후 당일 원시 시가에 정수주 매도→매수·현금/비용 반영, 원시 종가 평가·일별/거래 원장을 반환. 검증형 preview는 기존 strict 검증과 경고를 유지하며 가격근사 경로와 출처 인증을 혼합하지 않음 |
 | `trading/sector_portfolio/tests.rs` | 합성 자료로 순위/적격/동률·방어 상태·정수주/현금/비용/대사·미래 suffix 불변·누락 가격/달력/준비·기업행위 미지원과 입력 경계를 검증 |
 | `examples/sector_portfolio_replay.rs` | 앱 초기화·설정/자격증명 로드 없는 파일 입력 CLI. 같은 엔진의 전체 report를 stdout JSON으로, 원본 바이트 SHA-256을 stderr로 출력하며 입력은2MiB 이내 |
@@ -1773,8 +1775,8 @@ keyring/RGL 유지·미삭제 판단은 [9회차 기록](completed-history.md#ta
 | `docs/research/trend-filter-policy-20261023/existing-ledger-audit.py` | 기존 v12 추세 필터 연속6개·별도 분기72개의 기록 fill과 원본 OHLC를 Decimal로 재정산해 현금·원가·비용·매봉 자산/MDD·실현/잔여·기말·노출·갭/장중 경로를 대사하고 JSON 감사 결과를 생성. 전략·guard 판단이나 생산 harness를 재실행하지 않으며 대체 분할은 저장 요약/inputHash 연결만 확인 |
 | `docs/research/trend-filter-policy-20261023/existing-ledger-audit.json` | 기존 기록 원장의 식별·출처 hash·행별 독립 정산·검사 수/오류·한계를 담는 감사 산출물. 통과 여부는 파일의 status/errorCount로 확인하며 새 후보 실행·수익 보호 구현이나 당시 v12 실행 바이너리 재현 증거로 확대하지 않음 |
 | `scripts/database-tls-contract.mjs` | 로컬 Docker socket의 실행별 PostgreSQL16 TLS/비TLS fixture·임시 CA를 생성하고 일반 계약 3개와 독립 TLS/복구 계약 2개를 실행. 생성물은 Git 제외 `.cache/database-tls-contract/<UUID>/`에만 두며 소유 라벨 확인 후 컨테이너/볼륨·개인키를 정리 |
-| `scripts/render-todo.mjs` | `docs/todo.md`의 상태가 명시된 열린 최상위 항목을 `docs/todo.html`로 생성하고 원본 hash·상태별 색상·검색·필터를 제공한다. `npm run check:todo`는 원본과 생성물의 동기화를 검사 |
-| `scripts/render-todo.test.mjs` | 열린 항목 보존·상태 분류·escaping·freshness와 실제 Chromium의 좁은 화면·키보드 필터·JavaScript 없는 읽기를 검증 |
+| `scripts/render-todo.mjs` | `docs/todo.md`에서 착수 가능한 최상위 항목을 읽어 검색 가능한 `docs/todo.html`을 생성한다. 대기 상태와 중복 ID를 감지하며 빈 목록도 지원한다. `npm run check:todo`는 원본과 생성물의 동기화를 검사 |
+| `scripts/render-todo.test.mjs` | 빈 목록·대기 상태/중복 ID 거부·escaping·원본 동기화·대기/완료 문서 링크와 Chromium 모바일 검색·JavaScript 없는 읽기를 검증 |
 | `scripts/verify-toss-openapi.mjs` | 공식 Toss OpenAPI의 예상 경로 목록을 검사하며 sector 목록·순위·상세·주식·ETF 경로도 포함. 이 목록의 확인을 앱 adapter 구현 또는 장기 분봉 자료 확보와 혼동하지 않음 |
 | `tests/e2e/live-daily-history.spec.ts` | 기존 상태 polling의 pending→ready, 부족/실패/legacy/mismatch와 계좌 범위, 512항목 요약·3행 페이지·모바일 표시를 mock 상태로 검증. 주문·자동매매 시작/정지 요청 없이 UI 검사 |
 | `tests/e2e/candle-pagination.spec.ts` | 페이지 중복·종료·무진전·상한·계좌 scope 변경·오류, 평가 200봉+이전 252봉 분리와 Web query cursor encoding을 mock provider/page 응답으로 검증 |

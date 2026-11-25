@@ -4,19 +4,30 @@ import { test } from 'node:test';
 import { chromium } from '@playwright/test';
 import { parseTasks, inlineMarkdown, renderTodo, checkFreshness } from './render-todo.mjs';
 
-const source = readFileSync(new URL('../docs/todo.md', import.meta.url), 'utf8');
-const htmlPath = new URL('../docs/todo.html', import.meta.url);
+const source = `## 즉시 작업
+- [ ] **🟢 자동 구현** **P1-SCOPE-01 — 선택 계좌 격리**
+  - [ ] 합성 회귀를 확인한다.
+- [ ] **🟢 자동 구현** **SOXQ-P2-01 — [연구 자료](research/report.md)**
+`;
 
-test('open task coverage excludes completed history and nested subcriteria', () => {
-  const fixture = `## 잔여\n- [x] 완료 이력\n  - [ ] 과거 하위 항목\n- [ ] **🟢 자동 구현** **SOXQ-P2-01 — 구현**\n  - [ ] 하위 조건\n  - [x] 구현 일부\n\n## 보류\n- [ ] **🟠 사용자 판단 대기** 기존 보류 해제\n  - 근거를 보존한다.\n- [ ] **🟠 사용자 검증·자료 대기** 원본 자료\n`;
-  const tasks = parseTasks(fixture);
-  assert.equal(tasks.length, 3);
-  assert.deepEqual(tasks.map((task) => task.status), ['implementation', 'decision', 'validation']);
-  assert.equal(tasks[0].title, '**SOXQ-P2-01 — 구현**');
-  assert.equal(tasks[0].body.length, 2);
-  assert.equal(tasks[1].section, '보류');
+test('only actionable top-level items are published; the queue may be empty', () => {
+  const tasks = parseTasks(source);
+  assert.deepEqual(tasks.map((task) => task.id), ['p1-scope-01', 'soxq-p2-01']);
+  assert.equal(tasks[0].body.length, 1);
+  assert.equal(tasks[0].section, '즉시 작업');
+  assert.deepEqual(parseTasks('# 할 일\n- [x] 완료\n  - [ ] 과거 하위 조건'), []);
+  assert.match(renderTodo('# 할 일'), /바로 진행할 작업 0개/u);
+  for (const label of ['🟠 사용자 판단 대기', '🟠 사용자 검증·자료 대기']) {
+    assert.throws(() => parseTasks(`- [ ] **${label}** 보류`), /pending.md/u);
+  }
   assert.throws(() => parseTasks('- [ ] 상태 없이 추가한 항목'), /상태를 명시/u);
-  assert.throws(() => parseTasks(fixture + '- [ ] **🟢 자동 구현** **SOXQ-P2-01 — 중복**'), /중복/u);
+  assert.throws(() => parseTasks(source + '- [ ] **🟢 자동 구현** **P1-SCOPE-01 — 다른 제목**'), /중복/u);
+});
+
+test('published document matches the current queue and navigation targets exist', () => {
+  const readDoc = (name) => readFileSync(new URL(`../docs/${name}`, import.meta.url), 'utf8');
+  checkFreshness(readDoc('todo.md'), readDoc('todo.html'));
+  for (const target of ['pending.md', 'completed-history.md']) assert.match(readDoc(target), /^# /u);
 });
 
 test('source changes invalidate HTML and markup cannot execute source HTML or unsafe links', () => {
@@ -30,13 +41,13 @@ test('source changes invalidate HTML and markup cannot execute source HTML or un
   assert.ok(escaped.includes('<code>**literal**</code>'));
 });
 
-test('generated document preserves every open source item and supports keyboard filters at mobile width', async () => {
+test('generated document preserves every open source item and supports keyboard search at mobile width', async () => {
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(htmlPath.href);
+    await page.setContent(renderTodo(source));
     const tasks = parseTasks(source);
     assert.equal(await page.locator('article.task').count(), tasks.length);
     const visibleTitles = tasks.map((task) => task.title.replace(/\[([^\]]+)\]\([^)]+\)/gu, '$1').replace(/\*\*/gu, '').replace(/`/gu, ''));
@@ -49,18 +60,12 @@ test('generated document preserves every open source item and supports keyboard 
         assert.equal(await card.getByRole('link', { name: link[1], exact: true }).getAttribute('href'), link[2]);
       }
     }
-    const waitingCount = tasks.filter((task) => task.status !== 'implementation').length;
-    await page.getByLabel('상태별 보기').selectOption('waiting');
-    assert.equal(await page.locator('article.task:visible').count(), waitingCount);
-    assert.equal(await page.locator('article.implementation:visible').count(), 0);
-    const badge = page.locator('article.decision .badge').first();
-    const colors = await badge.evaluate((element) => ({ text: getComputedStyle(element).color, background: getComputedStyle(element).backgroundColor }));
-    assert.notEqual(colors.text, colors.background);
-    await page.getByLabel('상태별 보기').selectOption('all');
+    const navigation = page.getByRole('navigation', { name: '작업 문서' });
+    assert.equal(await navigation.getByRole('link', { name: '결정·검증 대기' }).getAttribute('href'), 'pending.md');
+    assert.equal(await navigation.getByRole('link', { name: '완료·검증 이력' }).getAttribute('href'), 'completed-history.md');
     await page.getByLabel('할일 검색').focus();
-    // Search an actual open title: completing a task must not break this UI test.
-    assert.ok(visibleTitles.length > 0);
-    await page.keyboard.type(visibleTitles[0]);
+    // Search the stable item ID using keyboard input.
+    await page.keyboard.type(tasks[0].id);
     assert.equal(await page.locator('article.task:visible').count(), 1);
     await page.getByLabel('할일 검색').fill('없는항목_결과없음');
     assert.equal(await page.locator('article.task:visible').count(), 0);
@@ -70,11 +75,11 @@ test('generated document preserves every open source item and supports keyboard 
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     assert.deepEqual(errors, []);
     await page.emulateMedia({ colorScheme: 'dark' });
-    assert.equal(await page.getByRole('heading', { name: 'KISAutoTrade — 열린 할일' }).isVisible(), true);
+    assert.equal(await page.getByRole('heading', { name: 'KISAutoTrade — 바로 진행할 작업' }).isVisible(), true);
     // No script is needed to read the complete document and evidence links offline.
     const noScript = await browser.newContext({ javaScriptEnabled: false });
     const plain = await noScript.newPage();
-    await plain.goto(htmlPath.href);
+    await plain.setContent(renderTodo(source));
     assert.equal(await plain.locator('article.task:visible').count(), tasks.length);
     await noScript.close();
   } finally {

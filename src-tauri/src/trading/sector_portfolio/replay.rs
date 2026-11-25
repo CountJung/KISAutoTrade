@@ -31,33 +31,42 @@ impl Ledger {
                 .sum::<f64>()
     }
 
-    fn execute(&mut self, plan: &SectorPlan, day: &SectorDay, fee: f64) -> Result<(), String> {
+    fn execute(
+        &mut self,
+        plan: &SectorPlan,
+        date: &str,
+        price: impl Fn(&str) -> f64,
+        fee: f64,
+    ) -> Result<(), String> {
         if !plan.rebalance {
             return Ok(());
         }
         let first_trade = self.trades.len();
         let targets: BTreeMap<_, _> = plan.targets.iter().map(|target| {
-            let quantity = (target.budget_usd / day.prices[&target.symbol].open).floor();
+            if target.budget_usd == 0.0 {
+                return Ok((target.symbol.clone(), 0));
+            }
+            let quantity = (target.budget_usd / price(&target.symbol)).floor();
             if !quantity.is_finite() || !(0.0..=9_007_199_254_740_991.0).contains(&quantity) {
                 return Err("SECTOR_QUANTITY_LIMIT: JSON 정수 안전범위를 초과하는 목표수량은 평가하지 않습니다.".into());
             }
             Ok((target.symbol.clone(), quantity as u64))
         }).collect::<Result<_, String>>()?;
         // Confirmed holdings are reduced before any new purchase; all books use
-        // the same immutable observed opening price for a symbol/day.
+        // the same execution price for each symbol in the batch.
         let existing: Vec<_> = self.positions.keys().cloned().collect();
         for symbol in existing {
             let held = self.positions[&symbol].quantity;
             let target = *targets.get(&symbol).unwrap_or(&0);
             if held > target {
-                self.sell(&symbol, held - target, day, fee);
+                self.sell(&symbol, held - target, date, price(&symbol), fee);
             }
         }
         for symbol in &plan.selected_symbols {
             let held = self.positions.get(symbol).map_or(0, |row| row.quantity);
             let target = targets[symbol];
             if target > held {
-                self.buy(symbol, target - held, day, fee);
+                self.buy(symbol, target - held, date, price(symbol), fee);
             }
         }
         // The locked plan values holdings at the previous completed close.
@@ -70,8 +79,7 @@ impl Ledger {
         Ok(())
     }
 
-    fn sell(&mut self, symbol: &str, quantity: u64, day: &SectorDay, fee: f64) {
-        let price = day.prices[symbol].open;
+    fn sell(&mut self, symbol: &str, quantity: u64, date: &str, price: f64, fee: f64) {
         let amount = price * quantity as f64;
         let cost = amount * fee;
         let row = self.positions.get_mut(symbol).expect("owned holding");
@@ -86,7 +94,7 @@ impl Ledger {
         self.cash += amount - cost;
         self.costs += cost;
         self.trades.push(SectorTrade {
-            date: day.date.clone(),
+            date: date.into(),
             symbol: symbol.into(),
             side: "sell".into(),
             requested_quantity: quantity,
@@ -98,8 +106,7 @@ impl Ledger {
         });
     }
 
-    fn buy(&mut self, symbol: &str, requested: u64, day: &SectorDay, fee: f64) {
-        let price = day.prices[symbol].open;
+    fn buy(&mut self, symbol: &str, requested: u64, date: &str, price: f64, fee: f64) {
         let unit_cost = price * (1.0 + fee);
         let affordable = (self.cash / unit_cost).floor() as u64;
         let mut quantity = requested.min(affordable);
@@ -127,7 +134,7 @@ impl Ledger {
             self.costs += cost;
         }
         self.trades.push(SectorTrade {
-            date: day.date.clone(),
+            date: date.into(),
             symbol: symbol.into(),
             side: "buy".into(),
             requested_quantity: requested,
@@ -240,6 +247,41 @@ impl Ledger {
     }
 }
 
+pub(super) fn simulate_locked_account(
+    account: &execution_contract::LockedAccountPlan,
+    date: &str,
+    observations: &BTreeMap<String, execution_contract::DisplayObservation>,
+) -> Result<execution_contract::PaperAccountResult, String> {
+    let mut book = Ledger {
+        cash: account.cash_usd,
+        positions: account
+            .holdings
+            .iter()
+            .map(|h| (h.symbol.clone(), h.clone()))
+            .collect(),
+        ..Ledger::default()
+    };
+    // The preflight checks every held or selected symbol for a rebalancing book.
+    book.execute(
+        &account.plan,
+        date,
+        |symbol| observations[symbol].price_usd,
+        0.001,
+    )?;
+    if !book.turnover_ratio.is_finite() {
+        return Err("SECTOR_EXECUTION_TURNOVER: 회전율 계산 범위를 초과했습니다.".into());
+    }
+    Ok(execution_contract::PaperAccountResult {
+        account_id: account.account_id.clone(),
+        cash_after_usd: book.cash,
+        holdings: book.holdings(),
+        realized_change_usd: book.realized,
+        execution_cost_usd: book.costs,
+        turnover_ratio: book.turnover_ratio,
+        trades: book.trades,
+    })
+}
+
 /// Historical approximation only. This has no provider, account, order, risk
 /// mutation, runtime registration or persistence side effects.
 pub fn preview_sector_portfolio(
@@ -301,7 +343,12 @@ pub(super) fn replay_validated(
                 book.cash,
                 &book.selection,
             )?;
-            book.execute(&plan, day, input.cost_bps / 10_000.0)?;
+            book.execute(
+                &plan,
+                &day.date,
+                |symbol| day.prices[symbol].open,
+                input.cost_bps / 10_000.0,
+            )?;
             book.mark(plan, day)?;
         }
     }

@@ -12,6 +12,7 @@
 | 디렉토리 맵 + 아키텍처 | `docs/project-map.md` |
 | 에이전트 코드 탐색 도구 운영 | `docs/agent-tooling.md` |
 | 개선 백로그 | [docs/todo.md](docs/todo.md) |
+| 결정·검증 대기 | [docs/pending.md](docs/pending.md) |
 | 완료·경과 이력 | [docs/completed-history.md](docs/completed-history.md) |
 | IPC 커맨드 목록 (35개+) | `docs/ipc-commands.md` |
 | 코딩 가이드 (AppState·IPC·데몬) | `docs/coding-guide.md` |
@@ -62,7 +63,7 @@ npm run check:project-map            # 파일/모듈 구조 문서 drift 검사
 ## Codex 작업 원칙
 
 - 사용자가 다른 언어를 명시적으로 요청하지 않으면 진행 상황·질문·최종 안내와 에이전트 간 위임·검토 메시지는 한국어로 작성한다. 코드·명령·파일/심볼명과 필요한 영어 기술 용어는 원문을 유지한다. 전송 전에 한국어·영어 외의 불필요한 자연어가 섞이지 않았는지 문장 전체를 점검한다. 검토 결과를 전달할 때도 같은 기준을 적용하며, 이미 출력했다면 해당 내용을 즉시 한국어로 다시 안내한다.
-- 루트 문서는 `README.md`, `AGENTS.md`, `CLAUDE.md`를 유지하고 일반 운영·설계·할일 문서와 라이선스(`docs/LICENSE`)는 `docs/`에 둔다. 현재 작업은 `docs/todo.md`, 완료·중간 경과는 `docs/completed-history.md`의 같은 ID에 간략히 합친다. 도구가 요구하는 `.github/`, `.codex/`, `.claude/`, `.serena/` 진입 설정·스킬 경로는 유지한다.
+- 루트 문서는 `README.md`, `AGENTS.md`, `CLAUDE.md`를 유지하고 일반 운영·설계·할일 문서와 라이선스(`docs/LICENSE`)는 `docs/`에 둔다. 코드로 가능한 작업은 `docs/todo.md`, 결정·자료 대기는 `docs/pending.md`, 완료·중간 경과는 `docs/completed-history.md`의 같은 ID에 간략히 합친다. 도구가 요구하는 `.github/`, `.codex/`, `.claude/`, `.serena/` 진입 설정·스킬 경로는 유지한다.
 - 새 문서보다 기존 정본 갱신을 우선한다. 날짜별 작업·검증·인수인계 보고서를 만들지 않는다. 새 파일은 기존 정본으로 담을 수 없는 독립 책임/수명이 있을 때만 생성 사유·소유자·진입 링크를 정하고, 종료 시 고유 결정·검증/미검증 근거를 이력으로 합친다. [문서 소유권과 기록 규칙](docs/agent-tooling.md#문서-소유권과-기록-규칙)을 따른다.
 - `.env`, `secure_config.json`, `profiles.json`은 읽지 않는다.
 - 코드 변경 전 현재 구현을 먼저 검색하고, 기존 패턴을 우선한다.
@@ -86,11 +87,11 @@ npm run check:project-map            # 파일/모듈 구조 문서 drift 검사
 
 | 날짜 | 한줄 요약 |
 |------|----------|
+| 2026-11-25 | [코드 작업](docs/todo.md)과 [대기·복귀 조건](docs/pending.md) 분리, 섹터 세 계좌의 [관측가격 모의 정산](docs/completed-history.md#p2-sector-01-paper-execution) 구현 |
 | 2026-11-07 | 선택 계좌 예산 저장·캐시 신뢰 복구와 모의/실전 전환 회귀 보강; Rust969/E2E41 통과·원장 모드 이관/native 미완료·[근거](docs/completed-history.md#p1-scope-01) |
 | 2026-11-07 | 단일 활성 계좌·위험 동작 확인 방향과 정규장/DST·KIS/Toss 수집 후속을 TODO에 반영; 구현·실거래 미실행·[근거](docs/completed-history.md#simulation-plan-20261107) |
 | 2026-11-06 | 검증형 유지·브로커 차트가격 근사/명시 시세 수집 추가; KIS20일 가격장부 실측·총수익/기업행위/native화면 미검증·[정본](docs/completed-history.md#p2-sector-01-broker-chart) |
 | 2026-11-06 | Simulation 메뉴·공유3탭 통합; 운영 조회/제어와 가상USD 계산·명시 시세 수집 범위 분리·[정본](docs/user-guide.md#섹터-etf-기본방어공격-비교) |
-| 2026-11-06 | 별도 연구 native·명시 인증 시세 수집/순수 자료 검증 경계 보강; 실제API/계좌연결 미검증·[정본](docs/ipc-commands.md#섹터-자료-준비와-연구-전용-실행) |
 
 ## 운영 문서 스택
 

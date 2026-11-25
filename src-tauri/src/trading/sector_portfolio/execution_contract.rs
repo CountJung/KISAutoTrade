@@ -1,4 +1,4 @@
-//! Pure preflight only: no fills, persistence, broker calls or order registration.
+//! Validates common display observations and computes one paper execution in memory.
 //! Caller-supplied confirmed event keys are not durable idempotency guarantees.
 use super::{DefensiveState, SectorHolding, SectorPlan, SectorStrategy, SECTOR_SYMBOLS};
 use crate::trading::strategy::lth_research_session;
@@ -71,6 +71,38 @@ pub struct PreparedExecution {
     pub observation_span_milliseconds: i64,
     pub warnings: Vec<String>,
     pub calendar_source: String,
+}
+
+#[derive(Debug)]
+pub struct PaperAccountResult {
+    pub account_id: String,
+    pub cash_after_usd: f64,
+    pub holdings: Vec<SectorHolding>,
+    pub realized_change_usd: f64,
+    pub execution_cost_usd: f64,
+    pub turnover_ratio: f64,
+    pub trades: Vec<super::SectorTrade>,
+}
+
+#[derive(Debug)]
+pub struct PaperExecution {
+    pub prepared: PreparedExecution,
+    pub results: Vec<PaperAccountResult>,
+}
+
+/// Computes one hypothetical execution from shared display prices at v1's fixed
+/// 10 bp rate and full USD precision. Returns all three accounts together.
+pub fn simulate_paper_execution(input: &ExecutionPreflight) -> Result<PaperExecution, String> {
+    let prepared = prepare_execution(input)?;
+    let date = input.trading_date.to_string();
+    let results = prepared
+        .accounts
+        .iter()
+        .map(|account| {
+            super::replay::simulate_locked_account(account, &date, &prepared.observations)
+        })
+        .collect::<Result<_, _>>()?;
+    Ok(PaperExecution { prepared, results })
 }
 
 /// Integrity fingerprint only, not proof the plan was externally saved before open.
@@ -369,7 +401,7 @@ pub fn prepare_execution(input: &ExecutionPreflight) -> Result<PreparedExecution
     }
     let first = observations.values().map(|o| o.retrieved_at).min();
     let last = observations.values().map(|o| o.retrieved_at).max();
-    let mut warnings = vec!["준비 검증만 수행했습니다. 계획 저장 시점/출처 진위·영속 멱등성·실제 체결을 인증하지 않습니다.".into()];
+    let mut warnings = vec!["이 준비 검증은 입력 구조와 공통 관측가격을 확인합니다. 계획 저장 시점/출처 진위·영속 멱등성·실제 체결을 인증하지 않습니다.".into()];
     for (symbol, observation) in &observations {
         if observation.quoted_at.is_none() {
             warnings.push(format!("{symbol}: 공급자 시세 시각 미확인"));

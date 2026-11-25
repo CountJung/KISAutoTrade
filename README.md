@@ -17,7 +17,7 @@
 | 단계 계획 | [MASTER_PLAN.html](docs/MASTER_PLAN.html) |
 | 작업별 탐색 / 전체 파일 지도 | [PROJECT_MAP.md](docs/PROJECT_MAP.md) / [project-map.md](docs/project-map.md) |
 | 아키텍처 / 검증 명령 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) / [HARNESS_MAP.md](docs/HARNESS_MAP.md) |
-| 개선 할일 / 기록 규칙 | [todo.md](docs/todo.md) · [상태·색상 보기](docs/todo.html) · [완료·경과 이력](docs/completed-history.md) / [기록 규칙](docs/agent-tooling.md#문서-소유권과-기록-규칙) |
+| 개선 할일 / 기록 규칙 | [todo.md](docs/todo.md) · [실행 목록 보기](docs/todo.html) · [대기·복귀 조건](docs/pending.md) · [완료·경과 이력](docs/completed-history.md) / [기록 규칙](docs/agent-tooling.md#문서-소유권과-기록-규칙) |
 | API 계약 / Toss 연동 | [ipc-commands.md](docs/ipc-commands.md) / [toss-openapi.md](docs/toss-openapi.md) |
 | Discord 설정 / 릴리스 보안 | [discord-setup-guide.md](docs/discord-setup-guide.md) / [release-security.md](docs/release-security.md) |
 | 에이전트 진입 | [AGENTS.md](AGENTS.md) / [CLAUDE.md](CLAUDE.md) |
@@ -34,7 +34,7 @@
 | 차트 | 일·주·월봉 기반 프리셋 | 일봉·1분봉 |
 | 세션 | 앱의 시장 시간 gate와 provider 응답 | provider 달력과 미국 자동/주간/프리/정규/애프터 선택 |
 
-표는 **현재 앱에 연결된 기능**입니다. 계좌별 권한·종목·세션의 실제 주문 가능 여부는 증권사 응답으로 확인합니다. KIS 모의투자에는 해외 조회·주문 조건 제한이 있으며, Toss는 앱에서 모의투자 모드를 제공하지 않습니다. 실제 provider 응답·운용 검증이 남은 항목은 [할일](docs/todo.md)에 별도로 표시합니다.
+표는 **현재 앱에 연결된 기능**입니다. 계좌별 권한·종목·세션의 실제 주문 가능 여부는 증권사 응답으로 확인합니다. KIS 모의투자에는 해외 조회·주문 조건 제한이 있으며, Toss는 앱에서 모의투자 모드를 제공하지 않습니다. 실제 provider 응답·운용 검증이 남은 항목은 [대기 문서](docs/pending.md)에 표시합니다.
 
 공통 기능은 13개 전략 카드, 프로파일별 전략 설정, 주문 전 리스크·중복 방어, 자동매매 전용 예산, 미체결·체결 대조, 거래·통계·로그, Discord 알림입니다. 저장은 기본 JSON이며 데스크톱 Settings에서 PostgreSQL/MariaDB로 명시 전환할 수 있습니다.
 

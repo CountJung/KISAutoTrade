@@ -3,11 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-export const statuses = {
-  implementation: '🟢 자동 구현',
-  decision: '🟠 사용자 판단 대기',
-  validation: '🟠 사용자 검증·자료 대기',
-};
+const implementation = '🟢 자동 구현';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const sourcePath = path.join(root, 'docs/todo.md');
@@ -47,23 +43,22 @@ export function parseTasks(source) {
     if (heading) section = heading[1];
     const item = lines[index].match(/^- \[ \] (.*)$/u);
     if (!item) continue;
-    const status = Object.entries(statuses).find(([, label]) => item[1].startsWith(`**${label}** `));
-    if (!status) throw new Error(`docs/todo.md:${index + 1}: 열린 항목에 상태를 명시하세요.`);
+    const prefix = `**${implementation}** `;
+    if (!item[1].startsWith(prefix)) {
+      throw new Error(`docs/todo.md:${index + 1}: 착수 가능한 항목에 ${implementation} 상태를 명시하세요. 대기 항목은 docs/pending.md로 옮기세요.`);
+    }
     const body = [];
     let cursor = index + 1;
     while (cursor < lines.length && /^(?:\s{2,}.*|\s*)$/u.test(lines[cursor])) {
       body.push(lines[cursor]);
       cursor += 1;
     }
-    const title = item[1].slice(status[1].length + 5);
-    const id = title.match(/SOXQ-P\d-\d+/u)?.[0].toLowerCase()
+    const title = item[1].slice(prefix.length);
+    const id = title.match(/^(?:\*\*)?((?:[A-Z]+-)?P\d+-(?:[A-Z]+-)?\d+)\b/u)?.[1].toLowerCase()
       ?? `task-${createHash('sha256').update(title).digest('hex').slice(0, 10)}`;
     if (tasks.some((task) => task.id === id)) throw new Error(`중복 할일 ID: ${id}`);
-    tasks.push({ id, section, status: status[0], title, body: body.filter((line) => line.trim()), line: index + 1 });
+    tasks.push({ id, section, title, body: body.filter((line) => line.trim()), line: index + 1 });
   }
-  // Completion-history checklists and nested subcriteria are not independent open tasks.
-  const openCount = lines.filter((line) => /^- \[ \] /u.test(line)).length;
-  if (!tasks.length || tasks.length !== openCount) throw new Error('열린 항목 누락 또는 빈 목록입니다.');
   return tasks;
 }
 
@@ -77,10 +72,8 @@ function bodyHtml(lines) {
 
 export function renderTodo(source) {
   const tasks = parseTasks(source);
-  const counts = Object.fromEntries(Object.keys(statuses).map((status) => [status, tasks.filter((task) => task.status === status).length]));
-  const cards = tasks.map((task) => `<article class="task ${task.status}" id="${task.id}" data-status="${task.status}" data-source-line="${task.line}">
+  const cards = tasks.map((task) => `<article class="task" id="${task.id}" data-source-line="${task.line}">
 <p class="section">${escapeHtml(task.section)}</p>
-<p class="badge">${statuses[task.status]}</p>
 <h2>${inlineMarkdown(task.title)}</h2>
 ${task.body.length ? `<ul>${bodyHtml(task.body)}</ul>` : ''}
 <a class="permalink" href="#${task.id}" aria-label="이 할일 링크">#</a>
@@ -92,10 +85,10 @@ ${task.body.length ? `<ul>${bodyHtml(task.body)}</ul>` : ''}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>KISAutoTrade — 열린 할일</title>
+<title>KISAutoTrade — 바로 진행할 작업</title>
 <style>
-:root { color-scheme: light dark; --background: #f5f7fa; --paper: #fff; --text: #172431; --muted: #465867; --border: #bbc5cc; --link: #154f9f; --ready: #165637; --ready-bg: #e4f3e9; --waiting: #713b00; --waiting-bg: #fff0cc; }
-@media (prefers-color-scheme: dark) { :root { --background: #18212c; --paper: #222e3b; --text: #e8edf2; --muted: #b9c6d2; --border: #66788a; --link: #9bc9ff; --ready: #a5e4bd; --ready-bg: #214533; --waiting: #ffd68a; --waiting-bg: #503900; } }
+:root { color-scheme: light dark; --background: #f5f7fa; --paper: #fff; --text: #172431; --muted: #465867; --border: #bbc5cc; --link: #154f9f; --ready: #165637; }
+@media (prefers-color-scheme: dark) { :root { --background: #18212c; --paper: #222e3b; --text: #e8edf2; --muted: #b9c6d2; --border: #66788a; --link: #9bc9ff; --ready: #a5e4bd; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--background); color: var(--text); font: 1rem/1.7 system-ui, sans-serif; }
 main { max-width: 1020px; margin: auto; padding: 32px 20px; }
@@ -105,63 +98,53 @@ code { font-size: .9em; overflow-wrap: anywhere; }
 .intro, .section, footer { color: var(--muted); }
 .controls { display: flex; flex-wrap: wrap; gap: 12px; padding: 16px 0; }
 label { display: grid; gap: 4px; font-weight: 600; }
-input, select { font: inherit; background: var(--paper); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px; max-width: 100%; }
+input { font: inherit; background: var(--paper); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px; max-width: 100%; }
 input { width: 340px; }
 :focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
 .task { position: relative; margin: 18px 0; padding: 20px; background: var(--paper); border: 1px solid var(--border); border-left: 6px solid var(--ready); border-radius: 8px; overflow-wrap: anywhere; }
-.task.decision, .task.validation { border-left-color: var(--waiting); }
 .task h2 { font-size: 1.12rem; font-weight: 500; margin: 12px 0; }
 .section { font-size: .85rem; margin: 0 0 6px; padding-right: 20px; }
-.badge { display: inline-block; margin: 0; padding: 3px 10px; border-radius: 5px; font-weight: 750; color: var(--ready); background: var(--ready-bg); }
-.decision .badge, .validation .badge { color: var(--waiting); background: var(--waiting-bg); }
 ul { padding-left: 24px; margin-bottom: 0; }
 li + li { margin-top: 8px; }
 .subtask { list-style: none; }
 .permalink { position: absolute; top: 14px; right: 16px; }
 [hidden] { display: none !important; }
 footer { padding-top: 24px; font-size: .85rem; overflow-wrap: anywhere; }
-@media (max-width: 480px) { main { padding: 20px 12px; } .controls, label, input, select { width: 100%; } .task { padding: 15px; } }
+@media (max-width: 480px) { main { padding: 20px 12px; } .controls, label, input { width: 100%; } .task { padding: 15px; } }
 @media print { .controls, .permalink { display: none; } .task { break-inside: avoid; } }
 </style>
 </head>
 <body>
 <main>
 <header>
-<h1>KISAutoTrade — 열린 할일</h1>
-<p class="intro"><a href="todo.md">원본 Markdown·연구 근거·완료 기준</a> · 이 화면은 원본에서 자동 생성됩니다.</p>
-<p>🟢 자동 구현은 추가 판단 없이 진행할 작업입니다. <strong>🟠 사용자 판단 대기</strong>는 제품 범위·보류 해제·키 준비 등의 선택이, <strong>🟠 사용자 검증·자료 대기</strong>는 실제 자료나 별도 승인된 검증이 필요합니다. 대기는 완료를 뜻하지 않습니다.</p>
-<p>구현 ${counts.implementation}개 · 사용자 판단 ${counts.decision}개 · 사용자 검증·자료 ${counts.validation}개. 선행 구현이 필요한 연구·리팩터링도 구현 목록에 유지합니다.</p>
+<h1>KISAutoTrade — 바로 진행할 작업</h1>
+<nav aria-label="작업 문서"><a href="todo.md">할 일 원본</a> · <a href="pending.md">결정·검증 대기</a> · <a href="completed-history.md">완료·검증 이력</a></nav>
 </header>
 <form class="controls" role="search" onsubmit="return false">
-<label for="status">상태별 보기<select id="status"><option value="all">전체 열린 할일</option value="implementation">🟢 자동 구현</option><option value="decision">🟠 사용자 판단 대기</option><option value="validation">🟠 사용자 검증·자료 대기</option><option value="waiting">🟠 모든 사용자 대기</option></select></label>
 <label for="search">할일 검색<input id="search" type="search" placeholder="ID, 전략 이름, 파일 경로" autocomplete="off"></label>
 </form>
-<p id="result" role="status" aria-live="polite">전체 ${tasks.length}개 표시</p>
-<noscript><p>JavaScript 없이도 모든 열린 할일을 읽을 수 있습니다. 상태 필터와 검색은 JavaScript가 필요합니다.</p></noscript>
-<section id="tasks" aria-label="열린 할일 목록">${cards}</section>
-<p id="empty" hidden>일치하는 열린 할일이 없습니다. 검색어나 상태를 바꿔 주세요.</p>
+<p id="result" role="status" aria-live="polite">바로 진행할 작업 ${tasks.length}개</p>
+<noscript><p>JavaScript 없이도 모든 열린 할일을 읽을 수 있습니다. 검색은 JavaScript가 필요합니다.</p></noscript>
+<section id="tasks" aria-label="바로 진행할 작업">${cards}</section>
+<p id="empty" hidden>검색 결과가 없습니다.</p>
 <footer>원본 SHA-256: ${createHash('sha256').update(source).digest('hex')}<br>갱신: <code>npm run todo:render</code> · 동기화 확인: <code>npm run check:todo</code></footer>
 </main>
 <script>
-const status = document.getElementById('status');
 const search = document.getElementById('search');
 const tasks = Array.from(document.querySelectorAll('.task'));
 function filterTasks() {
   const query = search.value.trim().toLocaleLowerCase('ko');
   let count = 0;
   for (const task of tasks) {
-    const matchesStatus = status.value === 'all' || status.value === task.dataset.status || (status.value === 'waiting' && task.dataset.status !== 'implementation');
-    task.hidden = !matchesStatus || !task.textContent.toLocaleLowerCase('ko').includes(query);
+    task.hidden = !task.textContent.toLocaleLowerCase('ko').includes(query);
     if (!task.hidden) count += 1;
   }
-  document.getElementById('result').textContent = count + ' / ' + tasks.length + '개 표시';
-  document.getElementById('empty').hidden = count !== 0;
+  document.getElementById('result').textContent = query ? count + ' / ' + tasks.length + '개 표시' : '바로 진행할 작업 ' + tasks.length + '개';
+  document.getElementById('empty').hidden = count !== 0 || tasks.length === 0;
 }
-status.addEventListener('change', filterTasks);
 search.addEventListener('input', filterTasks);
-// Opening a shared item link keeps its status visible even when browser state restores filters.
+// Keep a shared item visible if the browser restored a previous search.
 if (location.hash) {
-  status.value = 'all';
   search.value = '';
 }
 filterTasks();
