@@ -106,6 +106,11 @@ RSI는 실제 소유를 확인하고 선택 추세·손절·보유 관측 제한
 
 웹의 주문·전략 변경은 지원된 REST 경로와 인증을 사용합니다. DB 자격증명·이관·파괴 작업은 데스크톱 전용입니다. 자세한 [저장 경계](docs/user-guide.md#8-저장과-db-전환)와 [웹 접속 절차](docs/user-guide.md#9-데스크톱과-웹-접속)를 확인하세요.
 
+## 국내 종목 검색 스킬 출처
+
+- 원본: NomaDamas/k-skill의 [Korean Stock Search](https://github.com/NomaDamas/k-skill/blob/4e3bb066c8bce18d88e414d8606b8b24077e172d/korean-stock-search/instruction.md). 앱 전체나 자동매매 전략의 출처가 아니라, 국내 상장 종목 검색의 KRX 프록시 대체 경로를 참고한 자료입니다. 기존 참조는 [프로젝트의 KIS API 스킬 문서](.github/skills/kis-api/SKILL.md)에 있습니다.
+- 라이선스: [원본 스킬은 MIT](https://github.com/NomaDamas/k-skill/blob/4e3bb066c8bce18d88e414d8606b8b24077e172d/LICENSE), [업스트림 프록시 서버 코드는 AGPL-3.0-only](https://github.com/NomaDamas/k-skill/blob/4e3bb066c8bce18d88e414d8606b8b24077e172d/packages/k-skill-proxy/LICENSE)입니다. KISAutoTrade 자체 라이선스는 아래의 별도 문서를 따릅니다.
+
 ## 라이선스
 
 [MIT License](docs/LICENSE). 실제 거래 손익과 운용 판단은 사용자에게 있습니다. 모의·실제 자료·fixture·평가 불가 결과를 구분해서 사용하세요.
