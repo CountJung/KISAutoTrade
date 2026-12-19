@@ -7,7 +7,7 @@ license = "MIT"
 repository = ""
 default-run = "kis-auto-trade"
 edition = "2021"
-rust-version = "1.90.0"
+rust-version = "1.94.0"
 
 [lib]
 name = "kis_auto_trade_lib"
@@ -43,7 +43,7 @@ thiserror = "2.0.21"
 async-trait = "0.1"
 axum = "0.8.9"
 tower-http = { version = "0.7.1", features = ["cors"] }
-sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-native-roots", "postgres", "mysql"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-native-roots", "postgres", "mysql", "mysql-rsa"] }
 sha2 = "0.11.1"
 hex = "0.4.3"
 fs2 = "0.4"

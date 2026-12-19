@@ -92,9 +92,16 @@ async fn drop_test_database(env: &PgTestEnv, database: &str) {
     };
     // PostgreSQL 13+: WITH (FORCE)로 잔여 연결을 끊고 삭제. 미지원이면 일반 DROP 재시도.
     let force = format!("DROP DATABASE IF EXISTS \"{database}\" WITH (FORCE)");
-    if sqlx::query(&force).execute(&pool).await.is_err() {
+    if sqlx::query(sqlx::AssertSqlSafe(force.as_str()))
+        .execute(&pool)
+        .await
+        .is_err()
+    {
         let plain = format!("DROP DATABASE IF EXISTS \"{database}\"");
-        if let Err(error) = sqlx::query(&plain).execute(&pool).await {
+        if let Err(error) = sqlx::query(sqlx::AssertSqlSafe(plain.as_str()))
+            .execute(&pool)
+            .await
+        {
             eprintln!("contract test DB 정리 실패 — 수동 삭제 필요: {database} ({error})");
         }
     }

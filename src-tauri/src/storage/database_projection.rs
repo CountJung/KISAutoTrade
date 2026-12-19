@@ -241,7 +241,7 @@ async fn clear_postgres(tx: &mut Transaction<'_, Postgres>) -> Result<()> {
         "kisautotrade_positions",
         "kisautotrade_risk_runtime",
     ] {
-        sqlx::query(&format!("DELETE FROM {table}"))
+        sqlx::query(sqlx::AssertSqlSafe(format!("DELETE FROM {table}")))
             .execute(&mut **tx)
             .await?;
     }
@@ -254,7 +254,7 @@ async fn clear_mariadb(tx: &mut Transaction<'_, MySql>) -> Result<()> {
         "kisautotrade_positions",
         "kisautotrade_risk_runtime",
     ] {
-        sqlx::query(&format!("DELETE FROM {table}"))
+        sqlx::query(sqlx::AssertSqlSafe(format!("DELETE FROM {table}")))
             .execute(&mut **tx)
             .await?;
     }
@@ -267,10 +267,12 @@ async fn delete_source_postgres(tx: &mut Transaction<'_, Postgres>, key: &str) -
         "kisautotrade_positions",
         "kisautotrade_risk_runtime",
     ] {
-        sqlx::query(&format!("DELETE FROM {table} WHERE source_key=$1"))
-            .bind(key)
-            .execute(&mut **tx)
-            .await?;
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "DELETE FROM {table} WHERE source_key=$1"
+        )))
+        .bind(key)
+        .execute(&mut **tx)
+        .await?;
     }
     Ok(())
 }
@@ -281,10 +283,12 @@ async fn delete_source_mariadb(tx: &mut Transaction<'_, MySql>, key: &str) -> Re
         "kisautotrade_positions",
         "kisautotrade_risk_runtime",
     ] {
-        sqlx::query(&format!("DELETE FROM {table} WHERE source_key=?"))
-            .bind(key)
-            .execute(&mut **tx)
-            .await?;
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "DELETE FROM {table} WHERE source_key=?"
+        )))
+        .bind(key)
+        .execute(&mut **tx)
+        .await?;
     }
     Ok(())
 }

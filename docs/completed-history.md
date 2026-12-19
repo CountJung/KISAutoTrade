@@ -12,6 +12,12 @@
 - 연구는 실제 자료/합성 가정·생산 실행/독립 재정산·실현/잔여 평가·연속/별도 초기화 계좌를 구분한다. 과거 사후 연구를 독립 OOS나 전략 채택 근거로 승격하지 않는다. 실제 provider·실자료·정책 결정은 TODO에 남긴다.
 - 완료 작업은 아래 통합 영수증과 불변 Git 원문, 연구 판단은 기존 research 정본을 따른다. 이력 압축은 구현·수치·설정·거래 정책 변경이 아니다.
 
+<a id="sqlx-09-20261219"></a>
+## DEP-P3-01·02 SQLx 0.9 전환과 최소 Rust 1.94 — 2026-12-19
+
+사용자 결정(2026-12-19: DB 업데이트 진행)에 따라 SQLx 0.8.6→0.9.1로 올리고 선언 MSRV를 1.90.0→1.94.0(SQLx 0.9 요구)으로 바꿨다. 기존 비TLS MySQL 인증을 유지하려고 `mysql-rsa` 기능을 켰다. 의존 `rsa`가 0.10.0으로 올라 `cargo audit`가 RUSTSEC-2023-0071을 더 보고하지 않으므로 security workflow의 `--ignore`를 제거했다. 동적 SQL 42곳은 상수 테이블명·허용 목록·식별자 검증(`validate_database_identifier`)만 끼워 넣는 것을 확인한 뒤 `sqlx::AssertSqlSafe`로 감쌌고 값은 계속 bind한다. MariaDB 미존재 DB 자동 생성은 `code()`가 SQLSTATE `42000`을 돌려 1049 비교가 한 번도 맞지 않던 기존 결함이 있어 오류 번호로 확인하도록 고쳤다.
+
+로컬(Ubuntu): stable 1.97 `cargo fmt --check`, `cargo check/test --locked`(lib 901/901), `cargo clippy --all-targets --all-features --locked -D warnings`, Rust 1.94.0 `cargo check --locked --all-targets`, `npm run test:database-tls-contract`(PostgreSQL16 계약 3개·TLS require/재시작·미신뢰 CA 통과), 일회용 MariaDB 11.8 컨테이너에서 PostgreSQL 왕복 계약을 provider만 바꿔 실행해 자동 생성·schema·import/export·DB backend 왕복 통과. MariaDB 계약을 CI fixture로 넣는 일과 지원 버전 matrix는 P1-DB-01에 남는다. 최소 Rust 1.94의 CI job은 추가하지 않았다.
 <a id="ci-security-20261219"></a>
 ## Dependency Security 복구·Actions 메이저 갱신 — 2026-12-19
 

@@ -149,32 +149,32 @@ impl DatabaseManager {
         }
         match &pool {
             DatabasePool::Postgresql(pool) => {
-                sqlx::query(&format!(
+                sqlx::query(sqlx::AssertSqlSafe(format!(
                     "CREATE TABLE IF NOT EXISTS {DOCUMENTS_TABLE} (\
                      document_key VARCHAR(512) PRIMARY KEY, category VARCHAR(128) NOT NULL, \
                      payload TEXT NOT NULL, size_bytes BIGINT NOT NULL, updated_at VARCHAR(64) NOT NULL)"
-                ))
+                )))
                 .execute(pool)
                 .await?;
-                sqlx::query(&format!(
+                sqlx::query(sqlx::AssertSqlSafe(format!(
                     "CREATE TABLE IF NOT EXISTS {METADATA_TABLE} (\
                      meta_key VARCHAR(128) PRIMARY KEY, meta_value TEXT NOT NULL, updated_at VARCHAR(64) NOT NULL)"
-                ))
+                )))
                 .execute(pool)
                 .await?;
             }
             DatabasePool::Mariadb(pool) => {
-                sqlx::query(&format!(
+                sqlx::query(sqlx::AssertSqlSafe(format!(
                     "CREATE TABLE IF NOT EXISTS {DOCUMENTS_TABLE} (\
                      document_key VARCHAR(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin PRIMARY KEY, category VARCHAR(128) NOT NULL, \
                      payload LONGTEXT NOT NULL, size_bytes BIGINT NOT NULL, updated_at VARCHAR(64) NOT NULL) ENGINE=InnoDB"
-                ))
+                )))
                 .execute(pool)
                 .await?;
-                sqlx::query(&format!(
+                sqlx::query(sqlx::AssertSqlSafe(format!(
                     "CREATE TABLE IF NOT EXISTS {METADATA_TABLE} (\
                      meta_key VARCHAR(128) PRIMARY KEY, meta_value LONGTEXT NOT NULL, updated_at VARCHAR(64) NOT NULL) ENGINE=InnoDB"
-                ))
+                )))
                 .execute(pool)
                 .await?;
             }
@@ -203,25 +203,29 @@ impl DatabaseManager {
             DatabasePool::Postgresql(pool) => {
                 let mut transaction = pool.begin().await?;
                 for (table, _) in NORMALIZED_TABLES.iter().rev() {
-                    sqlx::query(&format!("DELETE FROM {table}"))
+                    sqlx::query(sqlx::AssertSqlSafe(format!("DELETE FROM {table}")))
                         .execute(&mut *transaction)
                         .await?;
                 }
-                sqlx::query(&format!("DELETE FROM {DOCUMENTS_TABLE}"))
-                    .execute(&mut *transaction)
-                    .await?;
+                sqlx::query(sqlx::AssertSqlSafe(format!(
+                    "DELETE FROM {DOCUMENTS_TABLE}"
+                )))
+                .execute(&mut *transaction)
+                .await?;
                 transaction.commit().await?;
             }
             DatabasePool::Mariadb(pool) => {
                 let mut transaction = pool.begin().await?;
                 for (table, _) in NORMALIZED_TABLES.iter().rev() {
-                    sqlx::query(&format!("DELETE FROM {table}"))
+                    sqlx::query(sqlx::AssertSqlSafe(format!("DELETE FROM {table}")))
                         .execute(&mut *transaction)
                         .await?;
                 }
-                sqlx::query(&format!("DELETE FROM {DOCUMENTS_TABLE}"))
-                    .execute(&mut *transaction)
-                    .await?;
+                sqlx::query(sqlx::AssertSqlSafe(format!(
+                    "DELETE FROM {DOCUMENTS_TABLE}"
+                )))
+                .execute(&mut *transaction)
+                .await?;
                 transaction.commit().await?;
             }
         }
@@ -239,20 +243,28 @@ impl DatabaseManager {
         super::database_schema::drop(&pool).await?;
         match &pool {
             DatabasePool::Postgresql(pool) => {
-                sqlx::query(&format!("DROP TABLE IF EXISTS {DOCUMENTS_TABLE}"))
-                    .execute(pool)
-                    .await?;
-                sqlx::query(&format!("DROP TABLE IF EXISTS {METADATA_TABLE}"))
-                    .execute(pool)
-                    .await?;
+                sqlx::query(sqlx::AssertSqlSafe(format!(
+                    "DROP TABLE IF EXISTS {DOCUMENTS_TABLE}"
+                )))
+                .execute(pool)
+                .await?;
+                sqlx::query(sqlx::AssertSqlSafe(format!(
+                    "DROP TABLE IF EXISTS {METADATA_TABLE}"
+                )))
+                .execute(pool)
+                .await?;
             }
             DatabasePool::Mariadb(pool) => {
-                sqlx::query(&format!("DROP TABLE IF EXISTS {DOCUMENTS_TABLE}"))
-                    .execute(pool)
-                    .await?;
-                sqlx::query(&format!("DROP TABLE IF EXISTS {METADATA_TABLE}"))
-                    .execute(pool)
-                    .await?;
+                sqlx::query(sqlx::AssertSqlSafe(format!(
+                    "DROP TABLE IF EXISTS {DOCUMENTS_TABLE}"
+                )))
+                .execute(pool)
+                .await?;
+                sqlx::query(sqlx::AssertSqlSafe(format!(
+                    "DROP TABLE IF EXISTS {METADATA_TABLE}"
+                )))
+                .execute(pool)
+                .await?;
             }
         }
         drop(_operation);
@@ -521,10 +533,14 @@ impl DatabaseManager {
         let sql = format!("SELECT COUNT(*) FROM {table}");
         let count = match pool {
             DatabasePool::Postgresql(pool) => {
-                sqlx::query_scalar::<_, i64>(&sql).fetch_one(pool).await?
+                sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(sql.as_str()))
+                    .fetch_one(pool)
+                    .await?
             }
             DatabasePool::Mariadb(pool) => {
-                sqlx::query_scalar::<_, i64>(&sql).fetch_one(pool).await?
+                sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(sql.as_str()))
+                    .fetch_one(pool)
+                    .await?
             }
         };
         Ok(count.max(0) as u64)
@@ -533,17 +549,17 @@ impl DatabaseManager {
     async fn schema_version(&self, pool: &DatabasePool) -> Result<Option<i32>> {
         let value = match pool {
             DatabasePool::Postgresql(pool) => {
-                sqlx::query_scalar::<_, String>(&format!(
+                sqlx::query_scalar::<_, String>(sqlx::AssertSqlSafe(format!(
                     "SELECT meta_value FROM {METADATA_TABLE} WHERE meta_key = $1"
-                ))
+                )))
                 .bind("schema_version")
                 .fetch_optional(pool)
                 .await?
             }
             DatabasePool::Mariadb(pool) => {
-                sqlx::query_scalar::<_, String>(&format!(
+                sqlx::query_scalar::<_, String>(sqlx::AssertSqlSafe(format!(
                     "SELECT meta_value FROM {METADATA_TABLE} WHERE meta_key = ?"
-                ))
+                )))
                 .bind("schema_version")
                 .fetch_optional(pool)
                 .await?
@@ -556,10 +572,10 @@ impl DatabaseManager {
         let now = chrono::Utc::now().to_rfc3339();
         match pool {
             DatabasePool::Postgresql(pool) => {
-                sqlx::query(&format!(
+                sqlx::query(sqlx::AssertSqlSafe(format!(
                     "INSERT INTO {METADATA_TABLE} (meta_key, meta_value, updated_at) VALUES ($1, $2, $3) \
                      ON CONFLICT (meta_key) DO UPDATE SET meta_value = EXCLUDED.meta_value, updated_at = EXCLUDED.updated_at"
-                ))
+                )))
                 .bind(key)
                 .bind(value)
                 .bind(now)
@@ -567,10 +583,10 @@ impl DatabaseManager {
                 .await?;
             }
             DatabasePool::Mariadb(pool) => {
-                sqlx::query(&format!(
+                sqlx::query(sqlx::AssertSqlSafe(format!(
                     "INSERT INTO {METADATA_TABLE} (meta_key, meta_value, updated_at) VALUES (?, ?, ?) \
                      ON DUPLICATE KEY UPDATE meta_value = VALUES(meta_value), updated_at = VALUES(updated_at)"
-                ))
+                )))
                 .bind(key)
                 .bind(value)
                 .bind(now)
@@ -586,12 +602,12 @@ impl DatabaseManager {
         match pool {
             DatabasePool::Postgresql(pool) => {
                 let mut transaction = pool.begin().await?;
-                sqlx::query(&format!(
+                sqlx::query(sqlx::AssertSqlSafe(format!(
                     "INSERT INTO {DOCUMENTS_TABLE} (document_key, category, payload, size_bytes, updated_at) \
                      VALUES ($1, $2, $3, $4, $5) ON CONFLICT (document_key) DO UPDATE SET \
                      category = EXCLUDED.category, payload = EXCLUDED.payload, \
                      size_bytes = EXCLUDED.size_bytes, updated_at = EXCLUDED.updated_at"
-                ))
+                )))
                 .bind(&document.key)
                 .bind(&document.category)
                 .bind(&document.payload)
@@ -609,11 +625,11 @@ impl DatabaseManager {
             }
             DatabasePool::Mariadb(pool) => {
                 let mut transaction = pool.begin().await?;
-                sqlx::query(&format!(
+                sqlx::query(sqlx::AssertSqlSafe(format!(
                     "INSERT INTO {DOCUMENTS_TABLE} (document_key, category, payload, size_bytes, updated_at) \
                      VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE category = VALUES(category), \
                      payload = VALUES(payload), size_bytes = VALUES(size_bytes), updated_at = VALUES(updated_at)"
-                ))
+                )))
                 .bind(&document.key)
                 .bind(&document.category)
                 .bind(&document.payload)
@@ -641,16 +657,18 @@ impl DatabaseManager {
         match pool {
             DatabasePool::Postgresql(pool) => {
                 let mut transaction = pool.begin().await?;
-                sqlx::query(&format!("DELETE FROM {DOCUMENTS_TABLE}"))
-                    .execute(&mut *transaction)
-                    .await?;
+                sqlx::query(sqlx::AssertSqlSafe(format!(
+                    "DELETE FROM {DOCUMENTS_TABLE}"
+                )))
+                .execute(&mut *transaction)
+                .await?;
                 for document in documents {
-                    sqlx::query(&format!(
+                    sqlx::query(sqlx::AssertSqlSafe(format!(
                         "INSERT INTO {DOCUMENTS_TABLE} (document_key, category, payload, size_bytes, updated_at) \
                          VALUES ($1, $2, $3, $4, $5) ON CONFLICT (document_key) DO UPDATE SET \
                          category = EXCLUDED.category, payload = EXCLUDED.payload, \
                          size_bytes = EXCLUDED.size_bytes, updated_at = EXCLUDED.updated_at"
-                    ))
+                    )))
                     .bind(&document.key)
                     .bind(&document.category)
                     .bind(&document.payload)
@@ -672,15 +690,17 @@ impl DatabaseManager {
             }
             DatabasePool::Mariadb(pool) => {
                 let mut transaction = pool.begin().await?;
-                sqlx::query(&format!("DELETE FROM {DOCUMENTS_TABLE}"))
-                    .execute(&mut *transaction)
-                    .await?;
+                sqlx::query(sqlx::AssertSqlSafe(format!(
+                    "DELETE FROM {DOCUMENTS_TABLE}"
+                )))
+                .execute(&mut *transaction)
+                .await?;
                 for document in documents {
-                    sqlx::query(&format!(
+                    sqlx::query(sqlx::AssertSqlSafe(format!(
                         "INSERT INTO {DOCUMENTS_TABLE} (document_key, category, payload, size_bytes, updated_at) \
                          VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE category = VALUES(category), \
                          payload = VALUES(payload), size_bytes = VALUES(size_bytes), updated_at = VALUES(updated_at)"
-                    ))
+                    )))
                     .bind(&document.key)
                     .bind(&document.category)
                     .bind(&document.payload)
@@ -707,27 +727,27 @@ impl DatabaseManager {
     async fn validate_document_set_size(&self, pool: &DatabasePool) -> Result<()> {
         let (count, bytes) = match pool {
             DatabasePool::Postgresql(pool) => {
-                let count = sqlx::query_scalar::<_, i64>(&format!(
+                let count = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!(
                     "SELECT COUNT(*) FROM {DOCUMENTS_TABLE}"
-                ))
+                )))
                 .fetch_one(pool)
                 .await?;
-                let bytes = sqlx::query_scalar::<_, i64>(&format!(
+                let bytes = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!(
                     "SELECT CAST(COALESCE(SUM(OCTET_LENGTH(payload)), 0) AS BIGINT) FROM {DOCUMENTS_TABLE}"
-                ))
+                )))
                 .fetch_one(pool)
                 .await?;
                 (count, bytes)
             }
             DatabasePool::Mariadb(pool) => {
-                let count = sqlx::query_scalar::<_, i64>(&format!(
+                let count = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!(
                     "SELECT COUNT(*) FROM {DOCUMENTS_TABLE}"
-                ))
+                )))
                 .fetch_one(pool)
                 .await?;
-                let bytes = sqlx::query_scalar::<_, i64>(&format!(
+                let bytes = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!(
                     "SELECT CAST(COALESCE(SUM(OCTET_LENGTH(payload)), 0) AS SIGNED) FROM {DOCUMENTS_TABLE}"
-                ))
+                )))
                 .fetch_one(pool)
                 .await?;
                 (count, bytes)
@@ -745,17 +765,17 @@ impl DatabaseManager {
     async fn fetch_document(&self, pool: &DatabasePool, key: &str) -> Result<Option<String>> {
         Ok(match pool {
             DatabasePool::Postgresql(pool) => {
-                sqlx::query_scalar::<_, String>(&format!(
+                sqlx::query_scalar::<_, String>(sqlx::AssertSqlSafe(format!(
                     "SELECT payload FROM {DOCUMENTS_TABLE} WHERE document_key = $1"
-                ))
+                )))
                 .bind(key)
                 .fetch_optional(pool)
                 .await?
             }
             DatabasePool::Mariadb(pool) => {
-                sqlx::query_scalar::<_, String>(&format!(
+                sqlx::query_scalar::<_, String>(sqlx::AssertSqlSafe(format!(
                     "SELECT payload FROM {DOCUMENTS_TABLE} WHERE document_key = ?"
-                ))
+                )))
                 .bind(key)
                 .fetch_optional(pool)
                 .await?
@@ -765,14 +785,14 @@ impl DatabaseManager {
 
     async fn fetch_documents(&self, pool: &DatabasePool) -> Result<Vec<LocalDocument>> {
         let rows: Vec<(String, String, String, i64)> = match pool {
-            DatabasePool::Postgresql(pool) => sqlx::query_as(&format!(
+            DatabasePool::Postgresql(pool) => sqlx::query_as(sqlx::AssertSqlSafe(format!(
                 "SELECT document_key, category, payload, size_bytes FROM {DOCUMENTS_TABLE} ORDER BY document_key"
-            ))
+            )))
             .fetch_all(pool)
             .await?,
-            DatabasePool::Mariadb(pool) => sqlx::query_as(&format!(
+            DatabasePool::Mariadb(pool) => sqlx::query_as(sqlx::AssertSqlSafe(format!(
                 "SELECT document_key, category, payload, size_bytes FROM {DOCUMENTS_TABLE} ORDER BY document_key"
-            ))
+            )))
             .fetch_all(pool)
             .await?,
         };
