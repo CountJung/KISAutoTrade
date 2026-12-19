@@ -5,7 +5,7 @@
 ## 1. 환경 기준
 
 - Node.js `^20.19.0 || >=22.12.0`, npm `>=10` (`package.json`); 권장 검증 버전은 `.nvmrc`의 Node `24.22.1` LTS다. 세 CI workflow도 `node-version-file: .nvmrc`로 같은 버전을 사용한다.
-- Rust `>=1.90`, workspace member `src-tauri` (root `Cargo.toml`); Tauri 2.12 의존성의 최소 버전
+- Rust `>=1.94`, workspace member `src-tauri` (root `Cargo.toml`); SQLx 0.9 의존성의 최소 버전(2026-12-19)
 - 재현 가능한 의존성 검증은 npm `ci`와 Cargo `--locked`를 우선한다.
 
 ```bash

@@ -114,9 +114,9 @@ async fn connect_pool(config: &DatabaseConfig) -> Result<DatabasePool> {
                 .await
             {
                 Ok(pool) => Ok(DatabasePool::Mariadb(pool)),
-                // 1049 = ER_BAD_DB_ERROR: 자격증명은 유효하지만 대상 DB가 없는 경우이므로
+                // 1049 = ER_BAD_DB_ERROR(오류 번호): 자격증명은 유효하지만 대상 DB가 없는 경우이므로
                 // DB를 지정하지 않고 접속해 대상 DB를 생성한 뒤 다시 시도한다.
-                Err(error) if is_missing_database_error(&error, "1049") => {
+                Err(error) if is_missing_mariadb_database_error(&error) => {
                     create_missing_mariadb_database(config, ssl_mode, timeout).await?;
                     Ok(DatabasePool::Mariadb(
                         MySqlPoolOptions::new()
@@ -135,6 +135,17 @@ async fn connect_pool(config: &DatabaseConfig) -> Result<DatabasePool> {
 
 fn is_missing_database_error(error: &sqlx::Error, code: &str) -> bool {
     matches!(error, sqlx::Error::Database(db_error) if db_error.code().as_deref() == Some(code))
+}
+
+/// MariaDB/MySQL은 `code()`가 SQLSTATE("42000")를 돌려주므로 1049는 오류 번호로 확인한다.
+fn is_missing_mariadb_database_error(error: &sqlx::Error) -> bool {
+    matches!(
+        error,
+        sqlx::Error::Database(db_error)
+            if db_error
+                .try_downcast_ref::<sqlx::mysql::MySqlDatabaseError>()
+                .is_some_and(|mysql_error| mysql_error.number() == 1049)
+    )
 }
 
 /// 자동 생성 시 SQL 구문에 그대로 삽입되므로 영문/숫자/밑줄만 허용해 인젝션을 방지한다.
@@ -179,13 +190,16 @@ async fn create_missing_postgres_database(
             "지정한 DB가 없어 자동 생성을 시도했지만 관리자 DB(postgres)에 연결하지 못했습니다. \
              DB 관리자에게 요청해 데이터베이스를 미리 만들어주세요.",
         )?;
-    sqlx::query(&format!("CREATE DATABASE \"{}\"", config.database))
-        .execute(&admin_pool)
-        .await
-        .context(
-            "지정한 DB가 없어 자동 생성을 시도했지만 실패했습니다. \
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "CREATE DATABASE \"{}\"",
+        config.database
+    )))
+    .execute(&admin_pool)
+    .await
+    .context(
+        "지정한 DB가 없어 자동 생성을 시도했지만 실패했습니다. \
              DB 사용자에게 CREATEDB 권한이 있는지 확인하세요.",
-        )?;
+    )?;
     admin_pool.close().await;
     Ok(())
 }
@@ -211,10 +225,10 @@ async fn create_missing_mariadb_database(
             "지정한 DB가 없어 자동 생성을 시도했지만 MariaDB 서버에 연결하지 못했습니다. \
              DB 관리자에게 요청해 데이터베이스를 미리 만들어주세요.",
         )?;
-    sqlx::query(&format!(
+    sqlx::query(sqlx::AssertSqlSafe(format!(
         "CREATE DATABASE IF NOT EXISTS `{}` CHARACTER SET utf8mb4 COLLATE utf8mb4_bin",
         config.database
-    ))
+    )))
     .execute(&admin_pool)
     .await
     .context(

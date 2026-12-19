@@ -1,6 +1,6 @@
 # KISAutoTrade — 남은 할일
 
-> 갱신: 2026-11-01 · 완료 근거는 [통합 이력](completed-history.md), 현재 사용법·계약은 해당 정본을 따른다.
+> 갱신: 2026-12-19 · 완료 근거는 [통합 이력](completed-history.md), 현재 사용법·계약은 해당 정본을 따른다.
 > 우선순위는 P1 정확성/신뢰성 → P2 사용 흐름·전략 연구 → P3 유지보수다. 로컬 구현 완료와 실제 provider·실자료 검증 완료를 구분한다.
 
 ## 대분류별 진행 현황
@@ -10,12 +10,12 @@
 | 주문·계좌 정합성 | 설정/체결 소유·실행 예약·불명 복구 UI의 로컬 검증 완료; 운영 검증 대기 | 2개: P1-SCOPE-01, P1-PROVIDER-01 | 동시 scope 범위 결정, 실제 원장·복구 대조 | 범위 결정 1·실사례 검증 1 |
 | 전략 연구·해석 | 가격조건 계약·구간 진단·별도 회고 walk-forward 완료; 장중 효능 대기 | 2개: SOXQ-P2-13·09 | 가격조건/변동성 실제 장중 근거 | 장중 자료 2 |
 | LTH 실제 장중 평가 | 일봉 평가불가·분봉 시각 진단 구현 완료; 실제 기간 평가 대기 | 2개: SOXQ-P1-05, SOXQ-P2-12 | 실제 3개월 원본/coverage·DST 검증 후 옵션 비교 | 같은 원본 자료 공유·검증 2 |
-| DB 지원·호환 전환 | PostgreSQL 로컬 TLS 기록 존재; MariaDB/MSRV 정책 미확정 | 3개: P1-DB-01, DEP-P3-01·02 | 지원 matrix·최소 Rust 결정 후 SQLx/DB/RSA 검증 | 정책 결정 2; SQLx 착수 의존 |
+| DB 지원·호환 전환 | 12/19 SQLx 0.9.1·최소 Rust 1.94 전환 완료(PostgreSQL16 TLS 계약·MariaDB 11.8 로컬 왕복); MariaDB 지원 matrix 미확정 | 1개: P1-DB-01 | MariaDB 지원 버전·인증 matrix와 CI fixture | 정책 결정 1 |
 | UI/UX 사용 흐름 | 10/30 즉시9개 완료; 10/31 키보드 5/5개 구현·최종 테스트/보안 CI 완료 | 1개: P2-UX-07 | 위험 행동 확인 정책 결정 | 위험 행동 확인 정책 결정 1 |
 | 구조·의존성 유지보수 | 모듈·HTTP/WS·서버·UI·빌드·도구 전환과 후보별 유지 평가·CI 완료 | 0개 | 즉시 구역 완료; 근거는 완료 이력 | Xcode 보류 유지 |
 | 릴리스 서명 | checksum/attestation·기본 게이트 완료; 실제 서명 미완료 | 1개: P3-SIGN-01 | 플랫폼·키 관리 결정과 서명 검증 | 사용자 결정·관리자 준비 1 |
 
-**미완료 11개 = 즉시 코드·개선 0개 + 선행결정 후 자동 구현 1개 + 사용자 판단 5개 + 사용자 검증·자료 5개.** 각 상위 ID는 표에서 한 번만 센다. 하위 체크리스트와 완료 이력은 더하지 않으며 근거 없는 진행률은 산출하지 않는다. 자동 구현은 합계 1개이며 DEP-P3-02의 전환은 DEP-P3-01 결정이 선행한다.
+**미완료 9개 = 즉시 코드·개선 0개 + 선행결정 후 자동 구현 0개 + 사용자 판단 4개 + 사용자 검증·자료 5개.** 각 상위 ID는 표에서 한 번만 센다. 하위 체크리스트와 완료 이력은 더하지 않으며 근거 없는 진행률은 산출하지 않는다. DEP-P3-01·02(SQLx 0.9·최소 Rust)는 2026-12-19 완료로 [완료 이력](completed-history.md#sqlx-09-20261219)에 옮겼다.
 
 [완료·경과 이력](completed-history.md) · [색상·필터 보기](todo.html) · [운영 계획](MASTER_PLAN.html) · [검증 지도](HARNESS_MAP.md)
 
@@ -31,13 +31,11 @@
 
 즉시 자동 구현은 **0개**다. 기존 즉시10회차·UI/UX9개·키보드5개의 완료 범위와 커밋/CI는 [완료 이력](completed-history.md)에 합쳤다. 최신 코드의 UI557/Rust901·테스트/보안 CI와 실제 OS IME/WebView/스크린리더 미검증 경계는 [최종 영수증](completed-history.md#keyboard-final-ci-20261031)을 따른다.
 
-다음 코드 작업 DEP-P3-02는 DEP-P3-01의 최소 Rust·격리 DB 지원정책 결정 후2구역에서 진행한다. 기존 판단·실자료11개는2~4구역에 유지하며 SOXQ-P2-13의 로컬 계약 완료를 실제 장중 효능 완료로 확대하지 않는다. Xcode27.0→27.1은 기존 사용자 보류를 유지한다. 실제 주문/취소·운영 DB·배포는 별도 승인 없이 실행하지 않는다.
+선행 결정 후 자동 구현은 남지 않았다. 기존 판단·실자료9개는3~4구역에 유지하며 SOXQ-P2-13의 로컬 계약 완료를 실제 장중 효능 완료로 확대하지 않는다. Xcode27.0→27.1은 기존 사용자 보류를 유지한다. 실제 주문/취소·운영 DB·배포는 별도 승인 없이 실행하지 않는다.
 
 ## 2. 선행 결정 후 진행할 코드 작업
 
-- [ ] **🟢 자동 구현** **DEP-P3-02 — SQLx 0.8.6→0.9.0의 SQL·DB 인증·잔여 RSA를 분리 검증한다.** 우선순위 2, DEP-P3-01 완료 후 전환.
-  - **실제 코드 영향 확인:** `storage/database_schema.rs`·`database_projection.rs`의 동적 `query(&query)`/`query(&format!(…))`는 새 SqlSafeStr/AssertSqlSafe 경계 검토·수정 대상이다. 0.9의 비TLS MySQL RSA 인증은 `mysql-rsa` 기능을 별도 요구한다. PostgreSQL/MariaDB 저장·타입/문자열·transaction·실패 복구도 재검증한다. 이 경로는 모두 `src-tauri/src/` 아래다.
-  - **완료 조건:** 허용된 테이블 식별자와 bind 경계를 보존하고 격리 DB의 schema/import/export·transaction rollback·TLS 및 지원 인증 계약을 통과한다. `cargo fmt --all -- --check` 및 `--locked` check/test/strict clippy/build와 최소 Rust/stable CI를 확인한다. RUSTSEC-2023-0071은 별도 dependency tree/audit로 재평가하고 SQLx 상승만으로 해소됐다고 처리하지 않는다. 기존 비TLS 지원 제거·인증 정책 변경은 별도 사용자 결정 없이 하지 않는다. [공식 0.9 변경](https://raw.githubusercontent.com/transact-rs/sqlx/v0.9.0/CHANGELOG.md).
+현재 없음. SQLx 0.9 전환(DEP-P3-02)은 [완료 이력](completed-history.md#sqlx-09-20261219)을 따른다.
 
 
 ## 3. 사용자 판단·준비가 필요한 항목
@@ -47,16 +45,8 @@
   - **진행할 수 없는 사유:** 실제 서버 fixture는 기존 사용자 결정으로 보류되었고 지원할 MariaDB 버전·인증 범위가 확정되지 않았다. 임의로 보류를 해제하거나 비TLS 인증 지원을 제거하지 않는다.
   - **필요한 사용자 판단:** 보류 해제 여부, 지원 버전과 인증/TLS 범위를 결정한다. 운영 계정/DB 자료 대신 격리된 합성 fixture를 사용한다.
   - **재개 조건:** 범위가 정해지면 운영 서비스와 분리한 일회용 서버·합성 접속정보로 테스트를 실제 실행한다. 환경 미설정으로 즉시 반환한 테스트는 통과로 세지 않는다.
-  - **객관적 완료 기준:** 지원 matrix의 각 조합에서 계약 실행 건수·성공/거부·rollback·재접속과 비밀정보 비노출을 기록하고 CI 실행/미실행을 구분한다. [기존 PostgreSQL 검증과 제외 범위](completed-history.md#task-database-tls-reconnect-20261018), SQLx 전환 정책은 DEP-P3-01·02에서 별도 관리한다.
-  - **의존성:** DEP-P3-01과 같은 DB 지원정책을 공유한다. 보류 해제와 matrix의 실제 실행을 별도 확인한다.
-
-- [ ] **🟠 사용자 판단 대기** **DEP-P3-01 — 격리 DB 검증환경과 프로젝트 MSRV 기준을 결정한다.** 우선순위 1, SQLx 전환의 선행조건.
-  - **확인:** 프로젝트 선언 MSRV 1.90.0→SQLx 0.9.0 요구 최소 1.94.0 결정이 필요하다. Mac Rust 1.99.1은 이미 요구를 충족한다. 기존 갱신 검증은 1.99.1 결과이며 1.90 실행 검증은 하지 않았다. DB 계약 5개는 환경 미설정으로 즉시 반환했으므로 실제 DB 통과가 아니다.
-  - **현재 미완료:** SQLx 0.9 전환에 맞는 프로젝트 최소 Rust와 격리 PostgreSQL/MariaDB 지원 matrix·인증 정책의 확정, 해당 최소 버전/stable과 실제 DB 계약 실행이다. 기존 PostgreSQL16 로컬 검증과 2026-10-24 환경 미설정 DB 계약 5개의 즉시 반환을 구분한다.
-  - **진행할 수 없는 사유:** 선언 MSRV 1.90과 SQLx 0.9 요구 1.94가 다르며 기존 MariaDB fixture 보류·비TLS 인증 지원의 정책을 임의로 변경할 수 없다. 개발 Mac 1.99.1의 성공만으로 최소 지원 버전을 검증한 것은 아니다.
-  - **필요한 사용자 판단:** 최소 Rust를 1.94 이상으로 올릴지, 격리 DB 버전/인증 범위와 MariaDB 보류를 어떻게 다룰지 확정한다. 운영 계정/자료 없이 합성 전용 접속정보를 사용한다.
-  - **재개 조건:** 결정된 지원 기준을 선언·CI에 반영하고 임시 DB fixture의 실제 실행·skip 감지를 연결한 후 DEP-P3-02 전환을 진행한다. 결정 전에도 로컬 검증 설계·호환 영향 조사·독립적인 다른 업데이트 검토는 가능하다.
-  - **객관적 완료 기준:** 선택한 최소 Rust와 stable의 check/test, 지원 DB matrix별 실제 계약 실행 건수와 성공/거부를 기록한다. 즉시 반환·미실행을 통과로 세지 않고 schema/transaction·TLS·인증·복구를 확인한다. RSA 해소 판정은 별도 audit/의존성 근거로만 한다. [2026-10-24 검증·보류](completed-history.md#security-mac-handoff), [정책·RSA 잔여](release-security.md).
+  - **객관적 완료 기준:** 지원 matrix의 각 조합에서 계약 실행 건수·성공/거부·rollback·재접속과 비밀정보 비노출을 기록하고 CI 실행/미실행을 구분한다. [기존 PostgreSQL 검증과 제외 범위](completed-history.md#task-database-tls-reconnect-20261018), SQLx 0.9 전환은 [완료 이력](completed-history.md#sqlx-09-20261219)에 있다.
+  - **의존성:** 보류 해제와 matrix의 실제 실행을 별도 확인한다.
 
 - [ ] **🟠 사용자 판단 대기** **P1-SCOPE-01 — 여러 broker/account 포지션과 pending을 동시에 상주·대조하는 multi-scope runtime.**
   - **현재 미완료:** 여러 broker/account의 포지션·pending을 동시에 상주시켜 scope별로 대조하는 runtime이다. 현재의 단일 활성 scope·owner 원장·계좌 전환 경합 보호는 구현했으며 동시 다계좌 운용과 다르다.

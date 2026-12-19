@@ -34,10 +34,14 @@ pub async fn drop(pool: &DatabasePool) -> Result<()> {
         let query = format!("DROP TABLE IF EXISTS {table}");
         match pool {
             DatabasePool::Postgresql(pool) => {
-                sqlx::query(&query).execute(pool).await?;
+                sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
+                    .execute(pool)
+                    .await?;
             }
             DatabasePool::Mariadb(pool) => {
-                sqlx::query(&query).execute(pool).await?;
+                sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
+                    .execute(pool)
+                    .await?;
             }
         }
     }
