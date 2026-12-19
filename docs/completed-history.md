@@ -15,9 +15,9 @@
 <a id="ci-security-20261219"></a>
 ## Dependency Security 복구·Actions 메이저 갱신 — 2026-12-19
 
-11-23부터 매주 실패하던 Dependency Security의 cargo-audit 차단 5건(cookie 0.18.4, serde_json 1.0.157, url 2.5.9)을 같은 메이저의 패치로 올리고, yanked serde·pin-project-lite도 갱신했다. Actions는 checkout·setup-node·upload-artifact v7, tauri-action v1, attest-build-provenance v4로 올렸다(Dependabot #1 대체). main에 이미 반영된 Dependabot #3·4·5·6·8·10·11·13과 선행 수정 #14는 사유를 남기고 닫았다.
+11-23부터 매주 실패하던 Dependency Security의 cargo-audit 차단 5건(cookie 0.18.4, serde_json 1.0.157, url 2.5.9)을 같은 메이저의 패치로 올리고, yanked serde·pin-project-lite도 갱신했다. CI에서 새로 보고된 Vite 개발 서버 원격 코드 실행 권고(GHSA-p4f5-76q4-ffq7, critical)로 npm-audit도 막혀 vite를 8.3.5→8.4.4로 올렸다. Actions는 checkout·setup-node·upload-artifact v7, tauri-action v1, attest-build-provenance v4로 올렸다(Dependabot #1 대체). main에 이미 반영된 Dependabot #3·4·5·6·8·10·11·13과 선행 수정 #14는 사유를 남기고 닫았다.
 
-로컬(Ubuntu, Rust 1.97): `cargo check --workspace --locked --all-targets`, `cargo test --workspace --locked`(lib 901/901), `cargo audit`(허용 경고 4건 외 차단 0). tag 전용 release.yml의 tauri-action v1·attest v4 실제 릴리스 동작은 다음 릴리스에서 확인한다.
+로컬(Ubuntu, Rust 1.97): `cargo check --workspace --locked --all-targets`, `cargo test --workspace --locked`(lib 901/901), `cargo audit`(허용 경고 4건 외 차단 0), `npm audit`(critical·운영 high 0), `npm run build:web`, `check:fsd`, `check:lockfiles`. tag 전용 release.yml의 tauri-action v1·attest v4 실제 릴리스 동작은 다음 릴리스에서 확인한다.
 
 <a id="toss-inventory-20261105"></a>
 ## Toss REST inventory 보정 — 2026-11-05
