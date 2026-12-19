@@ -29,8 +29,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+        uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: '.nvmrc'
       - name: Tauri Linux build dependencies
@@ -45,7 +45,7 @@ jobs:
         run: npm run test:database-tls-contract
       - name: Upload database contract results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: database-contract-results
           path: .cache/database-tls-contract/*/result.json
@@ -76,11 +76,11 @@ jobs:
     steps:
       # ── 소스 체크아웃 ─────────────────────────────────────────
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # ── Node.js 설정 ──────────────────────────────────────────
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
@@ -108,7 +108,7 @@ jobs:
 
       # ── Tauri 빌드 & 릴리즈 업로드 ───────────────────────────
       - name: Build and release
-        uses: tauri-apps/tauri-action@v0
+        uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
@@ -146,8 +146,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REQUIRE_RELEASE_SIGNATURES: ${{ vars.REQUIRE_RELEASE_SIGNATURES }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: '.nvmrc'
       - name: Download draft release assets
@@ -161,7 +161,7 @@ jobs:
           fi
           npm run verify:release-artifacts -- "${args[@]}"
       - name: Attest installer provenance
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-checksums: release-assets/SHA256SUMS
       - name: Upload integrity metadata
